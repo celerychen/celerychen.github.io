@@ -7,3 +7,4 @@ site/index.html.bak-*
 __pycache__/
 *.pyc
 *.pdf
+site/js/app.raw.js
