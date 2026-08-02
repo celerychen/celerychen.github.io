@@ -65,7 +65,7 @@ a{color:var(--accent);text-decoration:none}
 .article-list li .badge.new{background:var(--accent);color:#fff}
 .side-foot{margin-top:14px;font-size:12px;color:var(--faint);text-align:center;border-top:1px dashed var(--border);padding-top:12px}
 
-.content{max-width:920px;margin:0 auto}
+.content{max-width:920px;margin:0 auto;width:100%}
 .panel{display:none}
 .panel.active{display:block;animation:fade .3s ease}
 

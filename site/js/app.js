@@ -94,6 +94,16 @@
     document.querySelectorAll('.panel').forEach(function(p){
       p.classList.toggle('active', p.getAttribute('data-panel') === id);
     });
+    // 激活的 panel 内若含 iframe（嵌入子页面），切换后重新计算高度（隐藏时加载 onload 拿不到布局高度）
+    (function(){
+      var ap = document.querySelector('.panel.active');
+      var fr = ap ? ap.querySelector('iframe') : null;
+      if(fr){
+        setTimeout(function(){
+          try{ fr.style.height = (fr.contentDocument.body.scrollHeight + 40) + 'px'; }catch(e){}
+        }, 60);
+      }
+    })();
     buildTOC(); onScroll(); markScrollables();
   });
 
