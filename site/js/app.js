@@ -20,7 +20,7 @@
     var src = sec.getAttribute('data-src');
     if(!src){ loaded[v] = true; cb(); return; }
     sec.innerHTML = '<div class="intro" style="padding:48px 24px;color:var(--muted);text-align:center">加载中…</div>';
-    fetch(src).then(function(r){
+    fetch(src + (src.indexOf("?") >= 0 ? "&" : "?") + "v=20260802").then(function(r){
       if(!r.ok) throw new Error('HTTP ' + r.status);
       return r.text();
     }).then(function(html){
