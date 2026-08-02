@@ -113,28 +113,39 @@
     var list = document.getElementById('toc-list');
     list.innerHTML = '';
     if(!active) return;
-    var heads = active.querySelectorAll('.panel.active h1');
-    if(heads.length === 0){
+    // 收集激活 panel 内的标题：有 iframe（嵌入子页面）则读取子页 h1/h2，否则读本页 h1/h2
+    var items = [];
+    active.querySelectorAll('.panel.active').forEach(function(panel){
+      var fr = panel.querySelector('iframe');
+      var doc = null;
+      if(fr){ try{ doc = fr.contentDocument; }catch(e){} }
+      var scope = doc || panel;
+      if(doc){
+        scope.querySelectorAll('h1').forEach(function(h){ items.push({t: h, text: h.textContent}); });
+        scope.querySelectorAll('h2').forEach(function(h){ items.push({t: h, text: h.textContent}); });
+      } else {
+        scope.querySelectorAll('h1').forEach(function(h){ items.push({t: h, text: h.textContent}); });
+        scope.querySelectorAll('h2').forEach(function(h){ items.push({t: h, text: h.textContent}); });
+      }
+    });
+    if(items.length === 0){
       var e = document.createElement('li');
       e.className = 'empty';
       e.textContent = '本页暂无目录';
       list.appendChild(e);
       return;
     }
-    var n = 0;
-    heads.forEach(function(h, i){
-      if(!h.id) h.id = 'toc-auto-' + i;
-      n++;
+    items.forEach(function(it, i){
+      var h = it.t;
       var li = document.createElement('li');
       li.className = 'lvl1';
       var a = document.createElement('a');
-      a.href = '#' + h.id;
-      var num = ('0' + n).slice(-2);
-      a.innerHTML = '<span class="num">' + num + '</span>' + h.textContent.replace(/\s+/g,' ').trim();
+      var num = ('0' + (i + 1)).slice(-2);
+      a.innerHTML = '<span class="num">' + num + '</span>' + it.text.replace(/\s+/g,' ').trim();
       a.addEventListener('click', function(ev){
         ev.preventDefault();
         closeDrawer();
-        h.scrollIntoView({behavior:'smooth', block:'start'});
+        try{ h.scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){}
       });
       li.appendChild(a); list.appendChild(li);
     });

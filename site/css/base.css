@@ -41,7 +41,7 @@ a{color:var(--accent);text-decoration:none}
   background:linear-gradient(90deg,var(--accent),var(--gold))}
 
 /* ===== 视图容器 ===== */
-.views{padding:30px 30px 80px;max-width:none;margin:0 286px 0 20px}
+.views{padding:30px 30px 80px;max-width:none;margin:0 24px}
 .view{display:none;animation:fade .35s ease}
 .view.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
