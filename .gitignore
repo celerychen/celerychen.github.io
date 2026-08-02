@@ -2,9 +2,10 @@
 .workbuddy/
 papers/
 wechat_articles/
-site/_build/
-site/index.html.bak-*
+site/
+_build/
+index.html.bak-*
 __pycache__/
 *.pyc
 *.pdf
-site/js/app.raw.js
+js/app.raw.js
