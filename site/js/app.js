@@ -44,7 +44,20 @@
       s.classList.toggle('active', s.getAttribute('data-view') === v);
     });
     window.scrollTo({top:0, behavior:'smooth'});
-    loadView(v, function(){ buildTOC(); onScroll(); markScrollables(); });
+    loadView(v, function(){
+      // 默认显示该板块左栏第一篇文章（无文章列表的板块跳过）
+      var sec = document.querySelector('.view[data-view="' + v + '"]');
+      var first = sec ? sec.querySelector('.article-list li[data-target]') : null;
+      if(first){
+        sec.querySelectorAll('.article-list li').forEach(function(x){ x.classList.remove('active'); });
+        first.classList.add('active');
+        var pid = first.getAttribute('data-target');
+        sec.querySelectorAll('.panel').forEach(function(p){
+          p.classList.toggle('active', p.getAttribute('data-panel') === pid);
+        });
+      }
+      buildTOC(); onScroll(); markScrollables();
+    });
   }
   tabs.forEach(function(t){
     t.addEventListener('click', function(){ switchTo(t.getAttribute('data-view')); });
