@@ -129,6 +129,21 @@ footer{text-align:center;color:var(--faint);font-size:13px;margin-top:60px;paddi
 .is-xscroll{box-shadow:inset -22px 0 18px -18px rgba(0,0,0,.92)}
 
 /* ===== 响应式 ===== */
+/* 宽屏（≥1320）：左侧文章列表悬浮于视口左缘，宽度按视口自适应（内容居中后的左侧剩余空间-间隙），正文 margin:auto 在视口内真正居中 */
+@media(min-width:1320px){
+  .layout{display:block}
+  .sidebar{position:fixed;left:16px;top:calc(var(--nav-h) + 24px);
+    width:min(calc((100vw - 920px)/2 - 40px), 300px);z-index:30;
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:18px 16px;max-height:calc(100vh - var(--nav-h) - 60px);overflow:auto}
+  .content{margin:0 auto;max-width:920px;width:100%}
+}
+/* 平板（1181-1319）：列表回到顶部单列，正文全宽 */
+@media(max-width:1319px){
+  .layout{grid-template-columns:1fr;gap:16px}
+  .sidebar{position:static;max-height:none;padding:14px 13px}
+  .content{max-width:none}
+}
 /* 中屏及以下：右侧固定目录改为底部抽屉，由悬浮按钮唤起 */
 @media(max-width:1180px){
   .views{margin:0 20px}
