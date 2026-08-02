@@ -41,7 +41,7 @@ a{color:var(--accent);text-decoration:none}
   background:linear-gradient(90deg,var(--accent),var(--gold))}
 
 /* ===== 视图容器 ===== */
-.views{padding:30px 30px 80px;max-width:none;margin:0 24px}
+.views{padding:30px 30px 80px;max-width:none;margin:0 44px 0 20px}
 .view{display:none;animation:fade .35s ease}
 .view.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -65,7 +65,7 @@ a{color:var(--accent);text-decoration:none}
 .article-list li .badge.new{background:var(--accent);color:#fff}
 .side-foot{margin-top:14px;font-size:12px;color:var(--faint);text-align:center;border-top:1px dashed var(--border);padding-top:12px}
 
-.content{max-width:920px;margin:0 auto;width:100%}
+.content{max-width:920px;margin:0 auto;width:100%;min-width:0}
 .panel{display:none}
 .panel.active{display:block;animation:fade .3s ease}
 
@@ -132,6 +132,10 @@ footer{text-align:center;color:var(--faint);font-size:13px;margin-top:60px;paddi
 /* 中屏及以下：右侧固定目录改为底部抽屉，由悬浮按钮唤起 */
 @media(max-width:1180px){
   .views{margin:0 20px}
+  /* 平板/窄屏：正文单列，避免侧栏挤压导致内容（含公式）溢出 */
+  .layout{grid-template-columns:1fr;gap:16px}
+  .sidebar{position:static;max-height:none;padding:14px 13px}
+  .content{max-width:none}
   .toc{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;z-index:70;
     max-height:76vh;border-radius:16px 16px 0 0;border-left:none;border-right:none;border-bottom:none;
     padding:8px 14px calc(16px + env(safe-area-inset-bottom));
@@ -165,9 +169,6 @@ footer{text-align:center;color:var(--faint);font-size:13px;margin-top:60px;paddi
   .tab.active::after{left:10px;right:10px;bottom:3px}
 
   .views{margin:0;padding:16px 12px 96px}
-  .layout{grid-template-columns:1fr;gap:16px}
-  .sidebar{position:static;max-height:none;padding:14px 13px}
-  .content{max-width:none}
 
   .cover-hero{margin:14px 0 4px}
   .cover-hero img{border-radius:10px}
