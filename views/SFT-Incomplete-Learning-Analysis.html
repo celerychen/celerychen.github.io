@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>监督学习中的不完全学习现象</title>
+<style>
+  :root{
+    --bg:#0f1115; --bg2:#161a21; --bg3:#1d222c; --line:#2a313d;
+    --txt:#e6e9ef; --txt2:#aab2c0; --txt3:#7c8696;
+    --accent:#5b9dff; --accent2:#7ee0c0; --warn:#ffb454; --bad:#ff6b6b; --good:#5bd98a;
+    --card:#171b22; --radius:14px; --maxw:1080px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    line-height:1.75; font-size:16px;
+  }
+  a{color:var(--accent); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1380px; margin:0 auto; padding:0 22px 90px; display:grid; grid-template-columns:minmax(0,1fr) 224px; gap:38px; align-items:start}
+  @media(max-width:1100px){.wrap{display:block}}
+
+  /* Header */
+  header.hero{
+    background:linear-gradient(135deg,#11203a 0%,#0f1115 55%,#1a1330 100%);
+    border-bottom:1px solid var(--line); padding:54px 22px 40px; margin-bottom:34px;
+  }
+  .hero-inner{max-width:var(--maxw); margin:0 auto}
+  .hero-img{display:block; max-width:940px; width:100%; max-height:440px; object-fit:contain;
+    margin:22px auto 4px; border-radius:12px; border:1px solid #1a2540;
+    box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  @media(max-width:760px){.hero-img{max-height:260px}}
+  .tag{display:inline-block; font-size:12px; letter-spacing:.12em; color:var(--accent2);
+    border:1px solid #2c4a44; background:#10231f; padding:4px 11px; border-radius:999px; text-transform:uppercase}
+  h1{font-size:33px; line-height:1.28; margin:16px 0 10px; font-weight:760; letter-spacing:.2px}
+  .sub{color:var(--txt2); font-size:15.5px; max-width:780px}
+  .meta{margin-top:20px; display:flex; flex-wrap:wrap; gap:10px 22px; font-size:13.5px; color:var(--txt3)}
+  .meta b{color:var(--txt2); font-weight:600}
+
+  /* TOC —— 右侧固定栏（单列） */
+  .toc{position:sticky; top:24px; z-index:20; display:flex; flex-direction:column; gap:2px;
+    background:var(--bg2); border:1px solid var(--line); border-radius:var(--radius); padding:14px 10px;
+    max-height:calc(100vh - 48px); overflow-y:auto}
+  .toc .toc-title{font-size:11.5px; letter-spacing:.16em; color:var(--txt3); text-transform:uppercase;
+    padding:2px 10px 9px; border-bottom:1px solid var(--line); margin-bottom:8px}
+  .toc a{font-size:13px; color:var(--txt2); padding:6px 10px; border-radius:7px;
+    border-left:2px solid transparent; display:block; line-height:1.5}
+  .toc a:hover{background:var(--bg3); border-color:var(--line); text-decoration:none; color:var(--txt); border-left-color:var(--accent)}
+  @media(max-width:1100px){
+    .toc{position:sticky; top:0; flex-direction:row; overflow-x:auto; border-radius:0;
+      border-left:none; border-right:none; margin:0 -22px 26px; padding:10px 22px; max-height:none}
+    .toc .toc-title{display:none}
+    .toc a{white-space:nowrap; flex:none}
+  }
+
+  h2{font-size:24px; margin:46px 0 14px; padding-bottom:10px; border-bottom:1px solid var(--line); font-weight:720}
+  h2 .num{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:10px}
+  h3{font-size:18.5px; margin:30px 0 10px; color:#dfe6f2; font-weight:680}
+  h4{font-size:15.5px; margin:20px 0 6px; color:var(--accent2); font-weight:640}
+  p{margin:12px 0}
+  ul,ol{margin:12px 0; padding-left:24px}
+  li{margin:7px 0}
+  code{background:#20262f; color:#ffd9a0; padding:1.5px 7px; border-radius:6px; font-size:13.5px;
+    font-family:"SFMono-Regular",Consolas,Menlo,monospace}
+  .mono{font-family:"SFMono-Regular",Consolas,Menlo,monospace}
+
+  /* Cards & callouts */
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px 20px; margin:18px 0}
+  .grid{display:grid; gap:16px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:760px){.g2,.g3{grid-template-columns:1fr}}
+  .callout{border-left:4px solid var(--accent); background:linear-gradient(90deg,#15233c,#161a21);
+    padding:14px 18px; border-radius:0 10px 10px 0; margin:18px 0}
+  .callout.warn{border-color:var(--warn); background:linear-gradient(90deg,#2c2410,#161a21)}
+  .callout.bad{border-color:var(--bad); background:linear-gradient(90deg,#2c1414,#161a21)}
+  .callout.good{border-color:var(--good); background:linear-gradient(90deg,#11241a,#161a21)}
+  .callout b{color:#fff}
+
+  .kpi{background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:16px}
+  .kpi .v{font-size:30px; font-weight:780; color:var(--accent); font-variant-numeric:tabular-nums}
+  .kpi .l{font-size:13px; color:var(--txt3); margin-top:4px}
+  .kpi .v.w{color:var(--warn)} .kpi .v.b{color:var(--bad)} .kpi .v.g{color:var(--good)}
+
+  table{width:100%; border-collapse:collapse; margin:16px 0; font-size:14px}
+  th,td{border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top}
+  th{background:var(--bg3); color:var(--txt); font-weight:640}
+  tr:nth-child(even) td{background:#13161c}
+  td.pos{color:var(--good)} td.neg{color:var(--bad)}
+
+  /* Chart */
+  .chart{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; margin:18px 0}
+  .bar-row{display:flex; align-items:center; gap:12px; margin:11px 0}
+  .bar-row .name{width:230px; font-size:13.5px; color:var(--txt2); text-align:right; flex:none}
+  .bar-track{flex:1; background:#0c0e12; border-radius:8px; height:26px; position:relative; overflow:hidden}
+  .bar-fill{height:100%; border-radius:8px; display:flex; align-items:center; justify-content:flex-end;
+    padding-right:9px; font-size:12.5px; font-weight:700; color:#06121f}
+  .legend{display:flex; gap:18px; flex-wrap:wrap; font-size:12.5px; color:var(--txt3); margin-top:8px}
+  .legend i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:6px; vertical-align:middle}
+
+  .cause{border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:12px; padding:16px 18px; margin:14px 0; background:var(--bg2)}
+  .cause .h{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap}
+  .cause .pct{font-size:20px; font-weight:760; color:var(--accent); font-variant-numeric:tabular-nums}
+  .pill{font-size:11.5px; padding:2px 9px; border-radius:999px; border:1px solid var(--line); color:var(--txt3)}
+
+  footer{margin-top:60px; padding-top:22px; border-top:1px solid var(--line); color:var(--txt3); font-size:13px; grid-column:1/-1}
+  .formula{background:#0c0e12; border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:12px 0;
+    font-family:"SFMono-Regular",Consolas,monospace; font-size:13.5px; color:#cfe0ff; overflow-x:auto}
+
+  .figure-img{display:block; max-width:100%; margin:12px auto; background:#fff; padding:14px; border-radius:10px; border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  .figure-caption{font-size:13.5px; color:var(--txt2); margin:8px auto 22px; max-width:100%; text-align:center; line-height:1.75}
+  .fig-grid{display:grid; grid-template-columns:1fr; gap:22px}
+  .muted{color:var(--txt3)}
+  .small{font-size:13px}
+</style>
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$','$$'], ['\\[','\\]']],
+    processEscapes: true,
+    tags: 'ams'
+  },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="tag">Technique Deep-Dive · 论文技术剖析</span>
+    <h1>监督学习中的不完全学习现象</h1>
+    <img class="hero-img" src="figures/shouye.png" alt="论文核心摘要：ILP 现象、五大成因与诊断缓解框架">
+  </div>
+</header>
+
+<div class="wrap">
+
+  <main>
+
+  <!-- ============ SUMMARY ============ -->
+  <section id="summary">
+    <h2><span class="num">00</span>执行摘要（TL;DR）</h2>
+    <p>这篇论文提出并系统验证了<b>不完全学习现象（Incomplete Learning Phenomenon, ILP）</b>：在大规模语言模型（LLM）的监督微调（SFT）中，<b>即便训练损失已经收敛，模型仍会稳定地、可复现地无法复现其训练集里的一部分样本</b>。这些失败发生在训练集本身（而非泛化/OOD 数据），且与随机种子、解码随机性无关。</p>
+
+    <div class="grid g3">
+      <div class="kpi"><div class="v b">15.3%</div><div class="l">跨 10 个 SFT 基准，平均有 15.3%±2.1% 的样本在 SFT 收敛后仍"学不会"</div></div>
+      <div class="kpi"><div class="v">5</div><div class="l">论文归因出的五类相互独立的失败根因</div></div>
+      <div class="kpi"><div class="v w">"不可学"</div><div class="l">知识盲区靠加大 SFT epoch 几乎无效（MedQA 仅 65.3%→66.8%）</div></div>
+    </div>
+
+    <div class="callout">
+      <b>核心论点：</b>当前 SFT 评估是"以性能为中心（performance-centric）"的——只看聚合指标。但聚合指标的提升<b>会掩盖</b>训练集上持续存在的未学习子集。论文主张转向"以学习为中心（learning-centric）"的细粒度诊断：先定位<em>哪些</em>样本没学会、<em>为什么</em>没学会，再做针对性的因果干预，而不是统一重加权或删除数据。
+    </div>
+
+    <p class="small muted">注：本文是"分析报告"而非论文翻译。所有数据、公式、算法编号均直接引自原论文正文与附录（A–F），并在文中标注来源。论文本身未提出新的微调算法，而是一套"先诊断、后对症干预"的研究框架。</p>
+  </section>
+
+  <!-- ============ BACKGROUND ============ -->
+  <section id="background">
+    <h2><span class="num">01</span>背景：SFT 为何重要，又为何"看似可靠"</h2>
+    <p>监督微调已成为把预训练 LLM 适配到下游任务（问答、对话、领域推理）的主导范式。它的承诺是：用相对较小但精心标注的数据集，让模型对齐任务目标，同时保留通用语言能力。因此 SFT 被广泛视为一种"可靠且高效"的特化机制。</p>
+    <p>然而论文指出，这一范式存在一个<b>微妙但后果严重</b>的失败模式：即便在 loss 收敛、超参充分调优之后，模型仍频繁无法正确回答其<b>自身训练集</b>里的某些样本。这些失败是<b>稳定且可复现</b>的，不随随机种子或评估设置消失。</p>
+
+    <h3>ILP 与两个相近概念的区分（很重要）</h3>
+    <table>
+      <tr><th>概念</th><th>本质</th><th>与 ILP 的关系</th></tr>
+      <tr><td><b>ILP（本文）</b></td><td>SFT 期间未能"内化/获取"部分监督信号</td><td>——（研究对象）</td></tr>
+      <tr><td>灾难性遗忘<br>（Catastrophic Forgetting）</td><td>已习得能力的<b>丢失</b></td><td>不同：ILP 是"从未学会"，而非"学了又忘"</td></tr>
+      <tr><td>机器遗忘<br>（Machine Unlearning）</td><td><b>主动</b>擦除特定样本</td><td>不同：ILP 是被动失败，并非有意设计</td></tr>
+    </table>
+    <div class="callout warn"><b>左遗忘（Left-side Forgetting）</b>是 ILP 的一个子类型，但它与传统"顺序学习中的遗忘"不同：这里指的是在多任务/混合数据<b>顺序拼接</b>训练时，靠前的监督样本被靠后的样本逐步覆盖（见 §5.4）。</div>
+  </section>
+
+  <!-- ============ DEFINE ============ -->
+  <section id="define">
+    <h2><span class="num">02</span>ILP 的正式定义与研究问题</h2>
+    <p>论文将 ILP 形式化为一个<b>训练后测量问题（post-training measurement problem）</b>，而非优化目标：</p>
+    <p>给定 SFT 已收敛的模型 $M_{\text{SFT}}$，问：它能否一致地复现它已经"见过的"监督信号？对训练集 $N$ 个样本，样本级正确率为：</p>
+    $$ \text{Acc} = \frac{1}{N} \sum_{i=1}^{N} \mathbb{I}\!\left( \arg\max_k \hat{y}_{i,k} = y_i \right) \tag{1} $$
+    <p>其中 <code>ŷ_{i,k}</code> 是样本 i 在第 k 个选项上的预测概率，<code>y_i</code> 是正确索引。论文的关键洞见是：<b>Accuracy 太粗</b>，会漏掉"部分/不稳定学习"。因此引入重复采样来消随机性。</p>
+
+    <h4>论文提出的三个核心研究问题（贯穿全文）</h4>
+    <ol>
+      <li><b>怎么找</b>未学习样本？——§3 的检测协议（MC 化、pass@N、BoN、知识探针）</li>
+      <li><b>为什么</b>这些样本没学会？——§3.2 的归因框架（五类根因）</li>
+      <li><b>怎么缓解</b>这种现象？——§4 的因果干预（CPT、冲突分桶、动态重采样、渐进 epoch）</li>
+    </ol>
+
+        <p>论文标题页的 <b>Figure 1</b> 正是这张"问题地图"：左侧是 SFT 数据，经过 Training 进入模型后，右侧的 "Unlearn Detection" 模块在训练后重新检测，仍能捞出无法被正确复现的样本（图中标注为 Unlearn sample）——模型在<b>自己训练过的问题上</b>仍有稳定答不对的样本，这就是 ILP 的"核心悖论"。</p>
+    <img class="figure-img" src="figures/figure_01.png" alt="原论文 Figure 1：ILP 现象示意">
+    <p class="figure-caption">▲ <b>原论文 Figure 1（标题页钩子图）</b>：ILP 现象示意。注意这里的 "Unlearning" 是"未学会（incomplete learning）"的隐喻式表达，<b>不是</b>机器遗忘（machine unlearning）——模型从未内化这些监督信号，而非学会了再擦除；论文在 §2 专门做了这一区分（对照见 §1 的表格）。</p>
+<p class="muted small">为什么这件事实际很重要？（论文给出的三点理由）① SFT 数据（尤其法律、医疗等专家领域）构建成本高，学不会直接浪费投入；② 未学习样本往往不是随机的，而是<b>稀有案例、组合模式、知识密集型</b>实例——它们对鲁棒性影响最大；③ 聚合指标会掩盖问题：标准基准上的提升可与特定训练样本上的持续失败并存。</p>
+  </section>
+
+  <!-- ============ DETECT ============ -->
+  <section id="detect">
+    <h2><span class="num">03</span>检测协议：如何"可复现地"找出未学习样本</h2>
+    <p>这是整套研究的基石。如果没有可靠的检测，就无法谈归因与干预。论文设计了一个三步走但统一在"训练后测量"思路下的协议。</p>
+
+        <p>在展开检测协议之前，先看论文把它放在哪个位置。<b>Figure 2</b> 给出统摄全篇的三阶段研究框架：<b>Stage 1</b> 在 SFT 数据上做 Parameter Update；<b>Stage 2</b> 对原始训练数据重新推理，用 "Unlearn Detection" 把未学习样本捞出来（Unlearned Data）；<b>Stage 3</b> 再把它们送入 "Process Method" 对症校准。本节 3.1–3.3 正是 Stage 2 的工程实现——MC 化、pass@N/BoN 与知识探针，是连接"可观测输出"与"未学习判定"的桥梁；§5 的五个算法则是 Stage 3 的落地。</p>
+    <img class="figure-img" src="figures/figure_02.png" alt="原论文 Figure 2：三阶段研究框架">
+    <p class="figure-caption">▲ <b>原论文 Figure 2</b>：SFT → 检测 → 校准的三阶段框架。"诊断先于治疗"——只有先把未学习样本定位出来，归因与干预才有对象；这也奠定了论文"诊断-干预"框架而非端到端新算法的整体定位。</p>
+<h3>3.1 样本级评估：把自由文本"MC 化"</h3>
+    <p>SFT 数据是自由文本回答，难以做标准化的实例级正确性判定。论文把每个 SFT 实例的<b>原回答保留为正确选项</b>，构造若干语义合理但错误的干扰项（distractors），转成<b>多选（MC）格式</b>。强调：这种转换<b>只用于检测与分析，不改变原始 SFT 训练目标</b>。</p>
+    <div class="card small">
+      <b>示例（原论文）：</b><br>
+      原始样本：Prompt="解释什么是深度学习"；Response="深度学习是基于神经网络的机器学习方法"。<br>
+      转为 MC：A) 基于神经网络的机器学习方法 ✓ ｜ B) 基于规则的系统 ｜ C) 强化学习方法 ｜ D) 传统统计方法
+    </div>
+
+    <h3>3.2 稳健检测：pass@N 与 Best-of-N</h3>
+    <p>对每个实例做 N 次独立推理，计算 <code>pass@N</code>（模型预测正确选项的比例），再辅以 <code>Best-of-N (BoN)</code>：在 N 个采样中选置信度最高者，作为能力的上界估计。</p>
+    <p>判定为"未学习"：$\text{pass}@N < T$（实验中 $T = 0.2$，采用 BoN-5 采样）。主实验从候选集中按"错误一致性"挑选最严重的前 $K = 1000$ 个样本做细粒度诊断。</p>
+
+    <h3>3.3 知识状态探针（归因准备）</h3>
+    <p>为了在归因前判断"底座模型缺不缺相关知识"，论文在微调前对底座模型做探针：</p>
+    $$ P_{\text{exist}}(x) = \mathbb{I}\!\bigl( \text{Acc}(M_{\text{base}}(x)) > 0.8 \bigr) \tag{2} $$
+    $$ D_{\text{JS}}(P_{\text{base}} \,\|\, P_{\text{SFT}}) = \frac12 D_{\text{KL}}(P_{\text{base}} \,\|\, M) + \frac12 D_{\text{KL}}(P_{\text{SFT}} \,\|\, M), \quad M = \frac{P_{\text{base}} + P_{\text{SFT}}}{2} \tag{3} $$
+    <p class="small muted">这两个信号刻画了三件事：底座是否<b>缺</b>相关知识、是否持有<b>冲突先验</b>、或微调期间是否更新<b>不足/不稳定</b>。它们是 §4 把未学习样本映射到五类根因的诊断输入。</p>
+
+    <div class="callout good"><b>关键实证（§3.1.4）：</b>在 10 个 SFT 基准上应用该协议，平均 <b>15.3% ± 2.1%</b> 的监督样本在 SFT 收敛后仍未被学会，且在多个模型家族与领域都成立——ILP 不是孤立或数据集专属的现象。</div>
+  </section>
+
+  <!-- ============ CAUSES ============ -->
+  <section id="causes">
+    <h2><span class="num">04</span>五类根因：ILP 的归因框架</h2>
+    <p>论文通过控制变量分析，将未学习样本归因为五类相互独立的来源；注意这五类并非互斥穷尽，而是"主因"分布。下面这张决策面（Figure 3）说明各类别是如何被区分出来的，紧随其后的条形图给出它们在 Table 10 中的占比。</p>
+    <p>归因的第一步，是把"为什么没学会"压到一个<b>可观测的二维平面</b>上。<b>Figure 3</b> 就是论文的诊断"决策面"：横轴是底座模型是否已具备相关知识点（Known / Unknown），纵轴是 SFT 后在训练样本上的正确性（True / False）。四个象限恰好对应五类根因——下面的条形图（Table 10 的占比）正是基于这张决策面统计出来的。</p>
+    <img class="figure-img" src="figures/figure_03.png" alt="原论文 Figure 3：未学习样本归因决策面">
+    <p class="figure-caption">▲ <b>原论文 Figure 3</b>：未学习样本归因决策面。① <b>(Unknown, False)</b>：底座不知、SFT 也答错 → I 底座知识缺失；② <b>(Known, False)</b>：底座知道但 SFT 答错 → II SFT 与底座知识冲突；③–⑤ <b>(Known, True)</b> 沿横轴细分：左侧为 III 数据内部冲突、中间为 IV 左遗忘、右侧为 V 训练不足。后文 Alg.1–5 的设计与 Table 10 的占比统计都出自这张决策面。</p>
+
+
+    <div class="chart">
+      <h4 style="margin-top:0">未学习样本的归因占比（来源：论文 Table 10）</h4>
+      <div class="bar-row"><div class="name">I. 底座知识缺失</div><div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,#5b9dff,#7ee0c0)">18.7%</div></div></div>
+      <div class="bar-row"><div class="name">IV. 左遗忘</div><div class="bar-track"><div class="bar-fill" style="width:93%;background:linear-gradient(90deg,#5b9dff,#8ad0ff)">17.4%</div></div></div>
+      <div class="bar-row"><div class="name">III. SFT 数据内部冲突</div><div class="bar-track"><div class="bar-fill" style="width:75%;background:linear-gradient(90deg,#ffb454,#ffcf8a)">14.1%</div></div></div>
+      <div class="bar-row"><div class="name">V. 训练不足</div><div class="bar-track"><div class="bar-fill" style="width:78%;background:linear-gradient(90deg,#ffb454,#ffe0a8)">14.6%</div></div></div>
+      <div class="bar-row"><div class="name">II. SFT 与底座冲突</div><div class="bar-track"><div class="bar-fill" style="width:70%;background:linear-gradient(90deg,#ff6b6b,#ffa0a0)">13.2%</div></div></div>
+      <div class="legend"><span><i style="background:#5b9dff"></i>知识侧（I/II）</span><span><i style="background:#ffb454"></i>数据/优化侧（III/V）</span><span><i style="background:#8ad0ff"></i>顺序侧（IV）</span></div>
+    </div>
+
+    <!-- Cause I -->
+    <div class="cause">
+      <div class="h"><h3 style="margin:0">I. 底座模型知识缺失（Pre-training Knowledge Limitations）</h3><span class="pct">18.7%</span></div>
+      <p><b>机制：</b>底座模型缺少吸收监督信号所需的<b>前提知识（prerequisite concepts）</b>。用 OpenIE 把未学习样本抽成 (主语, 关系, 宾语) 三元组，若底座在多次采样下仍答不对，说明是"知识缺失"而非"优化差"。</p>
+      $$ \mathcal{K}_{\text{blind}} = \{ k \mid \text{pass}@10(k) < 0.2 \;\land\; \text{BoN-5 Acc}(k) < 0.1 \} \tag{4} $$
+      <p><b>诊断：</b>$P_{\text{exist}}(x)=0$ 且生成错误预测。<b>干预：</b>对盲区实体检索外部知识（WikiData、Google Search、OpenAI-o1 API，平均每实体 ~20 篇文档），构建增强语料 <code>Caug</code>，与通用语料按比例混合做<b>继续预训练（CPT）</b>：</p>
+      $$ \mathcal{C}_{\text{mix}} = 0.8\,\mathcal{C}_{\text{general}} + 0.2\,\mathcal{C}_{\text{aug}} \tag{5} $$
+      <p class="small muted">随后用原始 SFT 数据重新微调。论文强调：单纯延长 SFT epoch 几乎无效，证明缺失的基础性知识无法靠"多练几遍"补齐（见 §6 批判性分析）。</p>
+    </div>
+
+    <!-- Cause II -->
+    <div class="cause">
+      <div class="h"><h3 style="margin:0">II. SFT 与底座模型的知识冲突（Knowledge Conflicts）</h3><span class="pct">13.2%</span></div>
+      <p><b>机制：</b>底座持有<b>强但错误</b>的信念，与 SFT 监督相矛盾。高置信度错误很难在微调中被纠正，导致收敛不稳定/缓慢。</p>
+      $$ \text{Error}(x, y) = \begin{cases} 1, & P(y \mid x) > T \text{ 且 } y \neq y_{\text{SFT}} \\ 0, & \text{otherwise} \end{cases} \tag{6} $$
+      <p>满足该条件的样本构成高置信度错误集 <code>E</code>，代表"底座—监督"的显式知识冲突。<b>干预：</b>同样走"知识增强 + CPT"：用 Wikipedia 等权威源检索冲突样本对应的验证信息，CPT 重对齐内部表征，降低后续 SFT 更新的阻力。</p>
+      <p class="small muted">诊断信号：$D_{\text{JS}}(P_{\text{base}} \,\|\, P_{\text{SFT}}) > 0.3$（Table 10 中 II 类的判据）。</p>
+    </div>
+
+    <!-- Cause III -->
+    <div class="cause">
+      <div class="h"><h3 style="margin:0">III. SFT 数据内部的相互冲突（Internal SFT Data Conflicts）</h3><span class="pct">14.1%</span></div>
+      <p><b>机制：</b>SFT 数据本身<b>自相矛盾</b>——语义相近的输入被标了互相冲突的标签，给优化器一个 incoherent 的学习信号。</p>
+      <p><b>检测：</b>用语义相似度（Sentence-BERT）计算样本对 <code>Sim(si, sj)</code>，超过阈值 X 视为潜在冲突；再用 GPT-4 作为外部裁判判定对错。<b>干预（不删数据）：</b>把冲突样本分到<b>不同的训练桶（bucket）</b>，确保它们不出现在同一个 mini-batch 里，且每 K 步重新评估分桶。</p>
+      <div class="callout"><b>关键设计选择：</b>论文<b>不删除</b>有效监督，只隔离。消融（Table 8）证明分桶组（grouping）显著优于"删掉所有冲突样本"——后者会丢掉信息量大的样本，反而降低整体学习能力。</div>
+    </div>
+
+    <!-- Cause IV -->
+    <div class="cause">
+      <div class="h"><h3 style="margin:0">IV. 左遗忘（Left-side Forgetting）</h3><span class="pct">17.4%</span></div>
+      <p><b>机制：</b>当 SFT 数据被拼接/顺序处理时，出现对"最近见过的数据"的系统偏差。反转数据顺序并跟踪各子集准确率，发现<b>靠前的样本被逐步淹没</b>。</p>
+      <p><b>干预：</b>① 全局随机打乱（global shuffling）；② <b>动态重采样（Algorithm 4）</b>——每 K 步监控各子集验证准确率，若某子集显著下降，则临时<b>上加权（upweight）</b>其样本。这是一个检验"失败是否源于训练顺序"而非"内在难度"的对照干预。</p>
+    </div>
+
+    <!-- Cause V -->
+    <div class="cause">
+      <div class="h"><h3 style="margin:0">V. 复杂模式的训练不足（Insufficient Optimization）</h3><span class="pct">14.6%</span></div>
+      <p><b>机制：</b>固定的训练 epoch 数无法适配复杂度各异的数据，<b>稀有/长尾/结构化组合模式</b>在训练终止前没拿到足够信号。</p>
+      <p><b>干预：</b><b>渐进 epoch 增量 + 验证驱动的早停（Algorithm 5）</b>。从最小 epoch $E_{\text{min}}$ 开始，验证性能仍在提升就继续加 epoch，直到满足停止条件：</p>
+      $$ C_{\text{stop}} = \mathbb{I}\!\bigl( L_{\text{val}}(e) > L_{\text{val}}(e-1) + \delta \bigr), \quad \delta = 0.01 \tag{7} $$
+      <p class="small muted">该自适应策略确保难样本得到足够梯度更新，同时通过及时停止避免过拟合。</p>
+    </div>
+  </section>
+
+
+  <!-- ============ FRAMEWORK ============ -->
+  <section id="framework">
+    <h2><span class="num">05</span>干预框架：五个算法一览</h2>
+    <p>论文的缓解手段定位为<b>"受控干预（controlled interventions）"</b>——并非宣称是通用最优解，而是用来验证每个归因假设的因果相关性。附录给出完整算法。下表汇总其输入/机制/对应根因。</p>
+    <table>
+      <tr><th>算法</th><th>针对根因</th><th>核心机制</th><th>关键参数</th></tr>
+      <tr><td><b>Alg.1</b> 知识增强 CPT</td><td>I 底座缺知识</td><td>OpenIE 抽三元组 → 定位 K_blind → 外部检索 Caug → 混合 C_mix=0.8C_gen+0.2C_aug → CPT → 重 SFT</td><td>pass@10&lt;0.2, BoN-5&lt;0.1</td></tr>
+      <tr><td><b>Alg.2</b> 高置信错误 + CPT</td><td>II SFT↔底座冲突</td><td>检测 P(y|x)&gt;T 且 y≠y_SFT 的样本入错误集 E → 检索权威知识 → 按比 α 混入 CPT</td><td>置信阈值 T_conf</td></tr>
+      <tr><td><b>Alg.3</b> 冲突检测 + 分桶</td><td>III 数据内部冲突</td><td>Sentence-BERT 算相似度 &gt; X → GPT 判对错 → 冲突组均匀分到 B 个桶</td><td>相似阈值 X, 桶数 B</td></tr>
+      <tr><td><b>Alg.4</b> 动态重采样</td><td>IV 左遗忘</td><td>全局打乱 → 每 K 步算各子集 ΔAcc，超阈值 T_drop 则重采样补回该子集</td><td>K=500 步, T_drop=5% 相对下降</td></tr>
+      <tr><td><b>Alg.5</b> Epoch 增量</td><td>V 训练不足</td><td>从 E=1 起，验证性能提升则 E+1，否则停止，返回最优 E_optimal</td><td>δ=0.01</td></tr>
+    </table>
+    <div class="callout"><b>实验设计的亮点：</b>把"缓解策略"当作"因果探针"使用。例如：只对"底座缺知识"的样本做 CPT 后性能提升 → 反证该子集的失败确实源于知识缺陷，而非优化问题。这是一种<b>反事实/干预式验证</b>，比单纯的相关性诊断更有说服力。</div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section id="results">
+    <h2><span class="num">06</span>实验结果：证据强度如何</h2>
+
+    <h3>6.1 知识缺失不可靠 SFT 补齐（Table 4，关键反直觉发现）</h3>
+    <table>
+      <tr><th>数据集</th><th>基线（2 epoch SFT）</th><th>加大到 10 epoch</th><th>CPT + SFT</th><th>增益</th></tr>
+      <tr><td>MedQA</td><td>65.3</td><td>66.8</td><td class="pos">82.1</td><td class="pos">+16.8</td></tr>
+      <tr><td>LegalBench</td><td>62.5</td><td>63.8</td><td class="pos">80.5</td><td class="pos">+18.0</td></tr>
+      <tr><td>TechFAQ</td><td>68.1</td><td>69.5</td><td class="pos">83.6</td><td class="pos">+15.5</td></tr>
+      <tr><td>FinanceBench</td><td>63.8</td><td>65.4</td><td class="pos">81.7</td><td class="pos">+17.9</td></tr>
+    </table>
+    <div class="callout bad"><b>"不可学性"（Unlearnability）：</b>把 SFT epoch 从 2 拉到 10，知识盲区覆盖率仅从 65.3%→66.8%（MedQA）。也就是说，<b>底座的知识盲区靠"多微调几轮"几乎补不上</b>，必须在预训练阶段注入外部知识。这是全文最具实践冲击力的结论之一。</div>
+
+    <h3>6.2 CPT 填知识缺口（Figure 4 & Table 1）</h3>
+    <p>在 MedQA / LegalBench / TechFAQ / FinanceBench 上，CPT 带来 <b>9.4%–14.1%</b> 的准确率增益（如 MedQA +12.5%）。在 ARC/CommonQA/SocialIQA/MedMCQA 上，CPT 校准知识冲突带来 <b>+1.6% ~ +2.8%</b> 的准确率提升，且跨模型规模（Qwen-7B/14B、LLaMA2-7B/13B）一致。</p>
+
+        <p>数字之外，<b>Figure 4</b> 给出了最直观的"药效图"：四张子图分别是 MedQA、LegalBench、TechFAQ、FinanceBench，每张含 8 根柱子，覆盖 Qwen-7B/14B 与 LLaMA2-7B/13B 各两组"基线 vs +CPT"对照（Y 轴依次为 Accuracy、F1、pass@5、Exact Match）。可以看到所有 "+CPT" 柱子都一致高于对应基线——CPT 的增益在<b>领域、模型家族、尺寸</b>三个维度上都是稳定的，与 Table 1 的量化数字相互印证。</p>
+    <img class="figure-img" src="figures/figure_04.png" alt="原论文 Figure 4：CPT 在四个基准上的效果">
+    <p class="figure-caption">▲ <b>原论文 Figure 4</b>：CPT 在医疗（MedQA）/ 法律（LegalBench）/ 技术 FAQ（TechFAQ）/ 金融（FinanceBench）上的效果。它把上一节"加大 epoch 无效"的结论推进一步：当根因是"底座缺知识"或"知识冲突"时，<b>继续预训练是有效的因果干预</b>，且不是某个模型的偶发现象。</p>
+<h3>6.3 数据内部冲突：分桶 &gt; 删除（Table 2 & Table 8）</h3>
+    <table>
+      <tr><th>策略</th><th>Qwen-7B</th><th>Qwen-14B</th><th>LLaMA-7B</th><th>LLaMA-13B</th></tr>
+      <tr><td>知识冲突（分桶）</td><td class="pos">+2.8</td><td class="pos">+2.7</td><td class="pos">+2.5</td><td class="pos">+2.9</td></tr>
+      <tr><td>左遗忘（重采样）</td><td class="pos">+1.3</td><td class="pos">+1.2</td><td class="pos">+1.2</td><td class="pos">+1.5</td></tr>
+      <tr><td>训练不足（增量 epoch）</td><td class="pos">+1.9</td><td class="pos">+1.8</td><td class="pos">+1.9</td><td></tr>
+    </table>
+    <p class="small muted">消融（Table 8）：对冲突数据，"删除"只带来 +1.4~1.5%，而"分桶"带来 +2.1~2.9%——隔离而非丢弃才是更优解。Table 6 显示 CPT 把 SFT 数据上的冲突率降低了 2.5%–4.0%（负号表示下降）。</p>
+
+    <h3>6.4 左遗忘缓解效果（Table 11，ROUGE-L）</h3>
+    <table>
+      <tr><th>训练数据位置</th><th>基线 ROUGE-L</th><th>动态重采样后</th><th>增益</th></tr>
+      <tr><td>前 10%（最易遗忘）</td><td>0.41</td><td class="pos">0.53</td><td class="pos">+29%</td></tr>
+      <tr><td>中间数据</td><td>0.57</td><td class="pos">0.59</td><td class="pos">+3.5%</td></tr>
+      <tr><td>后 10%</td><td>0.61</td><td>0.60</td><td class="neg">-1.6%</td></tr>
+    </table>
+    <div class="callout">ROUGE-L 在前 10% 数据上 <b>+29%</b>（0.41→0.53），而后续数据几乎未受损，证实"遗忘最早、最严重发生在训练初期"——这正是左遗忘的签名。</div>
+
+    <h3>6.5 OLMo2-7B 上的跨架构验证与"泛化代价"（Table 13 & 14）</h3>
+    <p>论文在开源模型 OLMo2-7B（Dolma 5T 语料）上复现，并用 Elasticsearch + Spark + Sentence-BERT + GPT 裁判，把 SFT 知识条目与 Dolma 预训练语料做语义比对，得到"知识不存在率/冲突率"：</p>
+    <div class="chart">
+      <h4 style="margin-top:0">OLMo2：SFT 数据与预训练语料的知识缺口（Table 13）</h4>
+      <div class="bar-row"><div class="name">专业知识(Pro)</div><div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,#ff6b6b,#ffb0b0)">不存在 27.4%</div></div></div>
+      <div class="bar-row"><div class="name">通用能力(Gen)</div><div class="bar-track"><div class="bar-fill" style="width:68%;background:linear-gradient(90deg,#ffb454,#ffd9a0)">不存在 18.6%</div></div></div>
+      <div class="bar-row"><div class="name">多语言(Mul)</div><div class="bar-track"><div class="bar-fill" style="width:60%;background:linear-gradient(90deg,#ffb454,#ffe0a8)">不存在 16.5%</div></div></div>
+      <div class="bar-row"><div class="name">推理知识(Rea)</div><div class="bar-track"><div class="bar-fill" style="width:48%;background:linear-gradient(90deg,#5b9dff,#9cc6ff)">不存在 13.1%</div></div></div>
+      <div class="legend"><span><i style="background:#ff6b6b"></i>知识缺口随领域陡峭上升</span><span class="muted">整体不存在率 19.3%，冲突率 14.5%</span></div>
+    </div>
+    <div class="callout warn"><b>重要警示（Table 14）：</b>在 OLMo2 上做 CPT 后，<b>广义基准反而下降</b>：MMLU −3.5%、AGIEval −2.9%、BBH −1.2%、GPQA −6.8%、MMLU-Multi −8.1%。论文将其解释为：模型在整合大量新/冲突知识时经历"表征重校准"，会<b>暂时扰动</b>依赖旧有稳定表征的广域能力。这揭示了一个<b>靶向知识注入 vs. 广域泛化保持之间的权衡</b>。</div>
+  </section>
+
+  <!-- ============ CRITICAL ============ -->
+  <section id="critical">
+    <h2><span class="num">07</span>批判性分析：这份研究的强项与边界</h2>
+
+    <h3>强项</h3>
+    <ul>
+      <li><b>提出了一个可测量、可复现的失败模式。</b>ILP 不是"感觉模型没学会"，而是通过 MC 化 + pass@N + BoN 形成量化协议，并验证其跨种子稳定。这为后续研究提供了可复用的度量基准。</li>
+      <li><b>把"缓解"当"因果探针"的实验哲学很扎实。</b>对每个假设根因做受控干预（尤其是"加大 epoch 无效 → 证明是知识缺陷"的反事实论证），比单纯刷分更有解释力。</li>
+      <li><b>五类根因是异质的。</b>"没有银弹"是核心结论——不同失败需要不同药。这纠正了"统一重加权/删数据"的惯性思维。</li>
+      <li><b>跨架构、跨领域复现。</b>Qwen / LLaMA2 / OLMo2 三家族，医疗/法律/金融/常识/摘要/多语言多领域，增强了结论的外部有效性。</li>
+    </ul>
+
+    <h3>值得警惕的边界与质疑</h3>
+    <div class="cause" style="border-left-color:var(--bad)">
+      <h4 style="margin-top:0;color:var(--bad)">① MC 化检测的可能偏差</h4>
+      <p>把自由文本回答转成 MC 多选来判定"学会与否"，本质是<b>用一代价换可测性</b>。但 MC 形式可能与真实生成质量不完全等价；干扰项构造质量直接影响 pass@N 阈值意义。论文未充分讨论"MC 判定学会但生成实际很差"或反之的边界情况。</p>
+    </div>
+    <div class="cause" style="border-left-color:var(--bad)">
+      <h4 style="margin-top:0;color:var(--bad)">② GPT 作为裁判的循环依赖</h4>
+      <p>内部冲突检测（III）与 OLMo2 知识冲突率评估（F.2）都依赖 <b>GPT-4 / GPT 裁判</b>。这带来两点风险：裁判模型自身的知识偏差会直接污染归因结论；且"用 GPT 判定 SFT 真假"隐含假设 SFT 标签本身是金标准——但 ILP 的一部分恰恰是 SFT 数据可能有问题。</p>
+    </div>
+    <div class="cause" style="border-left-color:var(--bad)">
+      <h4 style="margin-top:0;color:var(--bad)">③ 计算开销与可行性</h4>
+      <p>CPT 增强 + 知识重采样显著拉高训练时间与算力。论文自己在 Limitations 中承认：在数十亿参数级别，这对算力/预算有限的组织是个门槛。换言之，论文的诊断价值高，但其首选解（CPT）的工程成本不低。</p>
+    </div>
+    <div class="cause" style="border-left-color:var(--warn)">
+      <h4 style="margin-top:0;color:var(--warn)">④ "不可学性"结论的适用边界</h4>
+      <p>15.3% 的平均未学习率、以及"加大 epoch 无效"是在<b>特定数据集与 2→10 epoch 范围</b>内得出的。是否所有知识盲区都"绝对不可学"？还是存在某个更大的 epoch 预算 / 更低学习率能逐步内化？论文未给出上界实验，"unlearnability"更像"在合理 SFT 预算内不可学"，措辞上需注意不要过度推广。</p>
+    </div>
+    <div class="cause" style="border-left-color:var(--warn)">
+      <h4 style="margin-top:0;color:var(--warn)">⑤ 泛化代价未被充分解决</h4>
+      <p>OLMo2 上 CPT 后的泛化下降（Table 14）是一个真实风险信号。论文用"表征重校准期"来解释，但并未给出"如何在注入靶向知识的同时保住广域能力"的成熟方案，仅建议"后续可能需要再 SFT 或其他对齐技术重新调和"。这是框架尚未闭合的一环。</p>
+    </div>
+
+    <h3>总体评价</h3>
+    <p>这是一篇<b>问题定义清晰、诊断方法论扎实、实验覆盖面广</b>的工作，价值更多在于"提出正确的问题并给出可操作的诊断语言"，而非给出某把万能钥匙。它对"只看 eval 平均分"的行业惯例是一记清醒的警钟。其方法论（MC 化检测、K_blind 定位、干预式归因）可被直接复用于任何 SFT 流水线的事后审计。</p>
+  </section>
+
+  <!-- ============ PRACTICE ============ -->
+  <section id="practice">
+    <h2><span class="num">08</span>给工程实践者的可落地清单</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h4 style="margin-top:0">① 训练后务必做"训练集回测"</h4>
+        <p class="small">不要只看下游 benchmark。把 SFT 训练集本身用 MC/pass@N 回测一遍，定位那 15% 左右的"学不会"子集。聚合指标会骗你。</p>
+      </div>
+      <div class="card">
+        <h4 style="margin-top:0">② 先归因，再下药</h4>
+        <p class="small">对未学习样本跑五类诊断（底座缺知识？与底座冲突？数据自相矛盾？顺序遗忘？训练不足？），按主因选干预，而不是无脑加 epoch 或删数据。</p>
+      </div>
+      <div class="card">
+        <h4 style="margin-top:0">③ 知识缺口走 CPT，而非猛练 SFT</h4>
+        <p class="small">若 K_blind 命中，优先考虑继续预训练注入外部知识（C_mix=0.8 通用 + 0.2 增强）。论文数据：加大 SFT epoch 几乎无效。</p>
+      </div>
+      <div class="card">
+        <h4 style="margin-top:0">④ 数据冲突要"隔离"不要"删除"</h4>
+        <p class="small">相似输入矛盾标签时，用分桶（bucket）让冲突样本不在同 batch，并周期重评估。删除会丢信息、降能力。</p>
+      </div>
+      <div class="card">
+        <h4 style="margin-top:0">⑤ 多任务拼接要打乱 + 动态重采样</h4>
+        <p class="small">顺序拼接易触发左遗忘。全局 shuffle + 按子集准确率动态 upweight 早期数据，可抢救前段知识的 +29% ROUGE-L。</p>
+      </div>
+      <div class="card">
+        <h4 style="margin-top:0">⑥ CPT 后警惕泛化回退</h4>
+        <p class="small">在 OLMo2 上 CPT 后广义基准下降达 −8%。注入知识后建议重新 SFT/对齐做能力调和，并对泛化做回归监控。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CONCLUSION ============ -->
+  <section id="conclusion">
+    <h2><span class="num">09</span>结论</h2>
+    <p>《Why Supervised Fine-Tuning Fails to Learn》系统刻画了一个长期被低估的失败模式——<b>不完全学习现象（ILP）</b>：SFT 收敛后，约 <b>15.3%</b> 的训练样本仍稳定地学不会。论文将其归因为五类异质根因（底座知识缺失、SFT↔底座冲突、数据内部冲突、左遗忘、训练不足），并给出一套"检测 → 归因 → 对症干预"的诊断框架。</p>
+    <p>其最值得被记住的三条：<b>（1）</b> 聚合指标的提升会掩盖训练集上的持续失败，评估必须下沉到样本级；<b>（2）</b> 底座的知识盲区在合理 SFT 预算内"不可学"，需 CPT 在预训练阶段补齐；<b>（3）</b> 不同根因需要不同解药，不存在"一刀切"的微调策略——且靶向知识注入可能以广域泛化为代价。</p>
+    <p>对从业者而言，这篇论文最重要的产出不是某个新算法，而是一套<b>可立刻复用的事后审计语言与协议</b>：下次跑完 SFT，别只看平均分，先把训练集自己测一遍，问问模型——"你到底哪些没学会，又为什么没学会？"</p>
+
+    <div class="callout good"><b>一句话总结：</b>SFT 不是"训完就好"。它更像是"大部分学会了，但有一部分永远卡在盲区"——而真正专业的微调，从承认并定位这 15% 开始。</div>
+  </section>
+
+  </main>
+
+  <nav class="toc">
+    <div class="toc-title">目录 · Contents</div>
+    <a href="#summary">摘要</a>
+    <a href="#background">背景与问题</a>
+    <a href="#define">ILP 定义</a>
+    <a href="#detect">检测协议</a>
+    <a href="#causes">五类根因</a>
+    <a href="#framework">干预框架</a>
+    <a href="#results">实验结果</a>
+    <a href="#critical">批判性分析</a>
+    <a href="#practice">工程启示</a>
+    <a href="#conclusion">结论</a>
+  </nav>
+
+  <footer>
+    <p><b>参考文献（原文核心）：</b>Xue et al. (2026) ILP 主文；算法与附录 A–F 的 Table 1–15、Algorithm 1–5；相关背景见 Ouyang et al. (2022) InstructGPT、Chung et al. (2022) FLAN、Touvron et al. (2023) LLaMA2、OLMo et al. (2025) OLMo2、McCloskey & Cohen (1989) 灾难性遗忘、Cao & Yang (2015) 机器遗忘。</p>
+    <p class="muted">本页为基于 arXiv:2604.10079v4 的技术分析报告，所有数据、公式、算法编号均引自原论文正文与附录；图表由分析者根据论文 Tables 重绘。仅供技术研读与内部参考。</p>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -20,12 +20,14 @@
     var src = sec.getAttribute('data-src');
     if(!src){ loaded[v] = true; cb(); return; }
     sec.innerHTML = '<div class="intro" style="padding:48px 24px;color:var(--muted);text-align:center">加载中…</div>';
-    fetch(src + (src.indexOf("?") >= 0 ? "&" : "?") + "v=20260802").then(function(r){
+    fetch(src + (src.indexOf("?") >= 0 ? "&" : "?") + "v=20260808").then(function(r){
       if(!r.ok) throw new Error('HTTP ' + r.status);
       return r.text();
     }).then(function(html){
       sec.innerHTML = html;
       loaded[v] = true;
+      // 内容注入后重新触发 MathJax 渲染（动态加载的板块内 $...$ 公式）
+      if(window.MathJax && MathJax.typesetPromise){ MathJax.typesetPromise(); }
       cb();
     }).catch(function(){
       sec.innerHTML = '<div class="intro" style="padding:48px 24px;color:var(--muted);text-align:center">' +
