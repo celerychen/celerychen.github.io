@@ -282,6 +282,15 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
     font-family:"SFMono-Regular",Consolas,monospace; font-size:13.5px; color:#cfe0ff; overflow-x:auto}.sft-incomplete .figure-img{display:block; max-width:100%; margin:12px auto; background:#fff; padding:14px; border-radius:10px; border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.25)}.sft-incomplete .figure-caption{font-size:13.5px; color:var(--txt2); margin:8px auto 22px; max-width:100%; text-align:center; line-height:1.75}.sft-incomplete .fig-grid{display:grid; grid-template-columns:1fr; gap:22px}.sft-incomplete .muted{color:var(--txt3)}.sft-incomplete .small{font-size:13px}
 
 .sft-incomplete .wrap{display:block;max-width:920px;margin:0 auto;padding:0 22px 90px}
+
+/* 手机端自适应：公式/卡片不撑破页面 */
+.sft-incomplete mjx-container{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;min-width:0 !important}
+.sft-incomplete mjx-container[display="true"]{display:block}
+.sft-incomplete .grid,.sft-incomplete .kpi,.sft-incomplete .l,.sft-incomplete .v{min-width:0}
+@media(max-width:560px){
+  .sft-incomplete .grid.g2,.sft-incomplete .grid.g3{grid-template-columns:1fr}
+}
+.sft-incomplete table{display:block;overflow-x:auto;width:100%}
 </style>
 <div class="sft-incomplete">
 
