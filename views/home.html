@@ -1,0 +1,80 @@
+<style>
+.home-cards{max-width:920px;margin:0 auto;padding:10px 2px 90px}
+.home-cards .hc-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:6px 0 20px}
+.home-cards .hc-head h1{font-size:24px;margin:0;background:linear-gradient(90deg,var(--accent2),var(--gold));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.home-cards .hc-head p{margin:0;color:var(--muted);font-size:14px}
+.home-cards .hc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.home-cards .card{display:block;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;text-decoration:none;color:var(--text);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.home-cards .card:hover{transform:translateY(-4px);border-color:var(--accent);
+  box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 0 1px rgba(91,140,255,.25)}
+.home-cards .card .hc-img{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--bg2)}
+.home-cards .card .hc-img img{width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .35s ease}
+.home-cards .card:hover .hc-img img{transform:scale(1.045)}
+.home-cards .card .hc-tag{position:absolute;left:12px;top:12px;background:rgba(10,13,20,.72);
+  border:1px solid rgba(91,140,255,.45);color:var(--accent2);font-size:12px;font-weight:700;
+  padding:3px 10px;border-radius:999px;backdrop-filter:blur(6px)}
+.home-cards .card .hc-body{padding:15px 17px 17px}
+.home-cards .card h3{margin:0 0 6px;font-size:17.5px;line-height:1.45}
+.home-cards .card .hc-meta{color:var(--muted);font-size:13.5px;line-height:1.6}
+.home-cards .card .hc-go{display:inline-flex;align-items:center;gap:5px;margin-top:11px;
+  color:var(--accent2);font-size:13px;font-weight:700}
+.home-cards .card .hc-go::after{content:"→";transition:transform .2s ease}
+.home-cards .card:hover .hc-go::after{transform:translateX(4px)}
+@media(max-width:760px){
+  .home-cards .hc-grid{grid-template-columns:1fr;gap:16px}
+  .home-cards{padding:8px 2px 96px}
+}
+</style>
+<div class="home-cards">
+  <div class="hc-head">
+    <h1>文章总览</h1>
+    <p>量化 · AI · 工程笔记 — 点击卡片阅读全文</p>
+  </div>
+  <div class="hc-grid">
+
+    <a class="card" href="#finance/a2">
+      <div class="hc-img"><span class="hc-tag">金融时序预测</span>
+        <img src="images/home/alpha_cfg.jpg" alt="文法引导的 Alpha 因子自动发现" loading="lazy"></div>
+      <div class="hc-body">
+        <h3>文法引导的 Alpha 因子自动发现</h3>
+        <div class="hc-meta">AlphaCFG：用上下文无关文法把领域知识编码进搜索空间，语法感知 MCTS + 强化学习自动挖掘可解释因子 · 论文深度解读</div>
+        <span class="hc-go">阅读全文</span>
+      </div>
+    </a>
+
+    <a class="card" href="#finance/a1">
+      <div class="hc-img"><span class="hc-tag">金融时序预测</span>
+        <img src="images/home/lookahead.jpg" alt="聊聊金融大模型的前视偏差" loading="lazy"></div>
+      <div class="hc-body">
+        <h3>聊聊金融大模型的前视偏差</h3>
+        <div class="hc-meta">检测 LLM 预测中的前视偏差：标签泄漏识别、日期感知探测与健壮性分析 · 8 篇论文详细解读</div>
+        <span class="hc-go">阅读全文</span>
+      </div>
+    </a>
+
+    <a class="card" href="#llm/llm0">
+      <div class="hc-img"><span class="hc-tag">大模型</span>
+        <img src="images/home/llm_edit.jpg" alt="大模型编辑技术" loading="lazy"></div>
+      <div class="hc-body">
+        <h3>大模型编辑技术</h3>
+        <div class="hc-meta">任务向量编辑的 5 篇论文深度梳理：ROME、MEMIT、Task Vector 等方法的原理、对比与局限</div>
+        <span class="hc-go">阅读全文</span>
+      </div>
+    </a>
+
+    <a class="card" href="#llm/llm1">
+      <div class="hc-img"><span class="hc-tag">大模型</span>
+        <img src="images/home/sft.jpg" alt="监督学习中的不完全学习现象" loading="lazy"></div>
+      <div class="hc-body">
+        <h3>监督学习中的不完全学习现象</h3>
+        <div class="hc-meta">SFT 不完全学习分析：监督微调中模型「学不全」的现象、成因与对对齐训练的影响</div>
+        <span class="hc-go">阅读全文</span>
+      </div>
+    </a>
+
+  </div>
+</div>

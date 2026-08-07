@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>celerychen 的博客 · 量化 · AI</title>
-<link rel="stylesheet" href="css/base.css?v=20260811">
+<link rel="stylesheet" href="css/base.css?v=20260812">
 
   
-  <link rel="stylesheet" href="css/llm-edit.css?v=20260811">
+  <link rel="stylesheet" href="css/llm-edit.css?v=20260812">
 
 <script>
 window.MathJax = { tex: { inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [['$$','$$'], ['\\[','\\]']], processEscapes: true, tags: 'ams' }, svg: { fontCache: 'global' } };
@@ -22,9 +22,10 @@ window.MathJax = { tex: { inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [
     <span>celerychen<small>量化 · AI · 工程笔记</small></span>
   </div>
   <nav class="tabs" id="tabs">
+    <button class="tab active" data-view="home" data-pub="2026-08-07">首页</button>
     <button class="tab" data-view="finance" data-pub="2026-08-02">金融时序预测</button>
     <button class="tab" data-view="ml" data-pub="2025-01-01">机器学习</button>
-    <button class="tab active" data-view="llm" data-pub="2026-08-02">大模型</button>
+    <button class="tab" data-view="llm" data-pub="2026-08-02">大模型</button>
     <button class="tab" data-view="circuit" data-pub="2025-01-01">学习模拟电路</button>
     <button class="tab" data-view="hpc" data-pub="2025-01-01">高性能计算</button>
   </nav>
@@ -32,13 +33,16 @@ window.MathJax = { tex: { inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [
 
 <main class="views">
 
+  <!-- 首页（文章卡片墙） -->
+  <section class="view active" data-view="home" data-src="views/home.html"></section>
+
   <!-- 金融时序预测 -->
   <section class="view" data-view="finance" data-src="views/finance.html"></section>
 
   <!-- 机器学习 -->
   <section class="view" data-view="ml" data-src="views/ml.html"></section>
   <!-- 大模型 -->
-  <section class="view active" data-view="llm" data-src="views/llm.html"></section>
+  <section class="view" data-view="llm" data-src="views/llm.html"></section>
   <!-- 学习模拟电路 -->
   <section class="view" data-view="circuit" data-src="views/circuit.html"></section>
   <!-- 高性能计算 -->
@@ -57,6 +61,6 @@ window.MathJax = { tex: { inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [
 
 <footer>© 2026 celerychen · 本站公式以内联 SVG 预渲染，离线可正确显示</footer>
 
-<script src="js/app.js?v=20260811"></script>
+<script src="js/app.js?v=20260812"></script>
 </body>
 </html>

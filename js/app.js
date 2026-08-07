@@ -20,7 +20,7 @@
     var src = sec.getAttribute('data-src');
     if(!src){ loaded[v] = true; cb(); return; }
     sec.innerHTML = '<div class="intro" style="padding:48px 24px;color:var(--muted);text-align:center">加载中…</div>';
-    fetch(src + (src.indexOf("?") >= 0 ? "&" : "?") + "v=20260811").then(function(r){
+    fetch(src + (src.indexOf("?") >= 0 ? "&" : "?") + "v=20260812").then(function(r){
       if(!r.ok) throw new Error('HTTP ' + r.status);
       return r.text();
     }).then(function(html){
@@ -37,7 +37,10 @@
     });
   }
 
-  function switchTo(v){
+  function switchTo(v, target){
+    // 同步 URL hash（replaceState 不触发 hashchange，避免递归）
+    var want = target ? '#' + v + '/' + target : '#' + v;
+    if(location.hash !== want){ try{ history.replaceState(null, '', want); }catch(e){} }
     tabs.forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-view') === v); });
     document.querySelectorAll('#drawer-tabs .dtab').forEach(function(x){
       x.classList.toggle('active', x.getAttribute('data-view') === v);
@@ -47,13 +50,15 @@
     });
     window.scrollTo({top:0, behavior:'smooth'});
     loadView(v, function(){
-      // 默认显示该板块左栏第一篇文章（无文章列表的板块跳过）
       var sec = document.querySelector('.view[data-view="' + v + '"]');
-      var first = sec ? sec.querySelector('.article-list li[data-target]') : null;
-      if(first){
+      // 优先激活指定文章（hash 直达），否则默认该板块左栏第一篇文章
+      var li = null;
+      if(target && sec){ li = sec.querySelector('.article-list li[data-target="' + target + '"]'); }
+      if(!li && sec){ li = sec.querySelector('.article-list li[data-target]'); }
+      if(li){
         sec.querySelectorAll('.article-list li').forEach(function(x){ x.classList.remove('active'); });
-        first.classList.add('active');
-        var pid = first.getAttribute('data-target');
+        li.classList.add('active');
+        var pid = li.getAttribute('data-target');
         sec.querySelectorAll('.panel').forEach(function(p){
           p.classList.toggle('active', p.getAttribute('data-panel') === pid);
         });
@@ -179,12 +184,29 @@
   }
   window.addEventListener('scroll', onScroll, {passive:true});
   markScrollables();
+
+  // ===== 首页卡片 hash 路由：支持 #view/target（如 #finance/a2）直达文章 =====
+  function parseHash(){
+    var m = location.hash.match(/^#([a-z0-9]+)(?:\/([a-z0-9]+))?/i);
+    return m ? {view: m[1], target: m[2] || null} : null;
+  }
+  window.addEventListener('hashchange', function(){
+    var r = parseHash();
+    if(r) switchTo(r.view, r.target);
+  });
+
   // 首页默认展示「最新发表」的板块：按 tab 的 data-pub 日期取最大，自动激活
   var defView = null, defPub = '0000-00-00';
   tabs.forEach(function(t){
     var pub = t.getAttribute('data-pub') || '0000-00-00';
     if(pub > defPub){ defPub = pub; defView = t.getAttribute('data-view'); }
   });
-  switchTo(defView || 'finance');
+  // 若 URL 带 hash（刷新/分享直达），优先按 hash 跳转
+  var r0 = parseHash();
+  if(r0){
+    switchTo(r0.view, r0.target);
+  } else {
+    switchTo(defView || 'finance');
+  }
   window.addEventListener('load', markScrollables);
 })();
